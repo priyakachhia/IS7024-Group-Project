@@ -1,0 +1,145 @@
+﻿openapi: 3.0.3
+info:
+  title: MetroBiz Advisor History API
+  description: >
+    Save and list neighborhood analyses from MetroBiz Advisor.
+    A simple REST (Richardson Level 2) JSON API.
+  version: 1.0.0
+servers:
+  - url: https://metro-biz-advisor-is7024-e5gcbdfqhuaddggw.mexicocentral-01.azurewebsites.net
+    description: Azure (live)
+paths:
+  /api/history:
+    get:
+      summary: List saved analyses
+      operationId: listHistory
+      responses:
+        "200":
+          description: All saved analyses.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryEntry"
+    post:
+      summary: Save an analysis
+      operationId: createHistory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveHistoryRequest"
+      responses:
+        "201":
+          description: The analysis was saved.
+          headers:
+            Location:
+              description: URL of the history collection.
+              schema:
+                type: string
+                example: /api/history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryEntry"
+        "400":
+          description: The request body failed validation.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblemDetails"
+components:
+  schemas:
+    SaveHistoryRequest:
+      type: object
+      required:
+        - neighborhood
+        - businessType
+      properties:
+        neighborhood:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Over-the-Rhine
+        businessType:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Cafe
+        reportedCrimes:
+          type: integer
+          minimum: 0
+          example: 412
+        buildingPermits:
+          type: integer
+          minimum: 0
+          example: 87
+        safetyScore:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          example: 62.5
+        growthScore:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          example: 71.0
+        overallScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 66
+    HistoryEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 7
+        neighborhood:
+          type: string
+          example: Over-the-Rhine
+        businessType:
+          type: string
+          example: Cafe
+        reportedCrimes:
+          type: integer
+          example: 412
+        buildingPermits:
+          type: integer
+          example: 87
+        safetyScore:
+          type: number
+          format: double
+          example: 62.5
+        growthScore:
+          type: number
+          format: double
+          example: 71.0
+        overallScore:
+          type: integer
+          example: 66
+        savedAtUtc:
+          type: string
+          format: date-time
+          example: "2026-11-28T22:15:00Z"
+    ValidationProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+          example: One or more validation errors occurred.
+        status:
+          type: integer
+          example: 400
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
