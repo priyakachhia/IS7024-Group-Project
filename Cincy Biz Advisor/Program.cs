@@ -1,6 +1,7 @@
 using Cincy_Biz_Advisor.Data;
 using Cincy_Biz_Advisor.Models;
 using Cincy_Biz_Advisor.Services;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -110,6 +111,14 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Serve the OpenAPI file (.yaml is not a known file type by default).
+var contentTypes = new FileExtensionContentTypeProvider();
+contentTypes.Mappings[".yaml"] = "application/yaml";
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = contentTypes
+});
 
 app.UseRouting();
 
