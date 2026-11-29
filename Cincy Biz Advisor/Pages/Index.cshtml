@@ -1,7 +1,12 @@
 @page
 @model IndexModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Dashboard";
+    var hasComparisonData = Model.NeighborhoodDashboard.Any(
+        neighborhood => neighborhood.CrimeCount.HasValue || neighborhood.PermitCount.HasValue);
+    var chartMinWidth = 64 + Model.NeighborhoodDashboard.Count * 38;
+    var neighborhoodMapData = JsonSerializer.Serialize(Model.NeighborhoodDashboard, JsonSerializerOptions.Web);
     var recommendations = Model.NeighborhoodDashboard
         .Where(neighborhood => neighborhood.PermitCount > 0)
         .OrderByDescending(neighborhood => neighborhood.PermitCount)
@@ -82,28 +87,37 @@
                     <div><h2 id="comparison-title">Neighborhood comparison</h2></div>
                     <span class="card-action">@Model.ReportingYear</span>
                 </div>
-                <div class="comparison-table-wrapper" tabindex="0" role="region" aria-labelledby="comparison-title">
-                    <table class="comparison-table">
-                        <caption class="visually-hidden">Reported crimes and building permits issued in @Model.ReportingYear</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Neighborhood</th>
-                                <th scope="col">Reported crimes</th>
-                                <th scope="col">Building permits</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                @if (hasComparisonData)
+                {
+                    <div id="neighborhood-chart-viewport" class="overflow-auto bg-white border rounded"
+                         tabindex="0" role="region" aria-label="Scrollable neighborhood comparison chart" hidden>
+                        <div class="position-relative" style="height: 360px; min-width: @(chartMinWidth)px;">
+                            <canvas id="neighborhood-comparison-chart" role="img"
+                                    aria-label="Grouped vertical bars for reported crimes and building permits by neighborhood"></canvas>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">Neighborhood counts are unavailable.</p>
+                }
+
+                @if (Model.NeighborhoodDashboard.Count > 0)
+                {
+                    <details id="neighborhood-chart-counts" class="small mt-2" open>
+                        <summary class="fw-semibold">View exact neighborhood counts</summary>
+                        <ul class="list-unstyled overflow-auto mb-0 mt-2 pe-2" role="list" style="max-height: 16rem;">
                             @foreach (var neighborhood in Model.NeighborhoodDashboard)
                             {
-                                <tr data-map-neighborhood="@neighborhood.Name">
-                                    <th scope="row">@neighborhood.Name</th>
-                                    <td data-map-crimes>@(neighborhood.CrimeCount?.ToString("N0") ?? "Unavailable")</td>
-                                    <td data-map-permits>@(neighborhood.PermitCount?.ToString("N0") ?? "Unavailable")</td>
-                                </tr>
+                                <li class="border-bottom py-2">
+                                    <strong class="d-block">@neighborhood.Name</strong>
+                                    <span>Reported crimes: @(neighborhood.CrimeCount?.ToString("N0") ?? "Unavailable")</span>
+                                    <span class="d-block">Building permits: @(neighborhood.PermitCount?.ToString("N0") ?? "Unavailable")</span>
+                                </li>
                             }
-                        </tbody>
-                    </table>
-                </div>
+                        </ul>
+                    </details>
+                }
             </section>
 
             <section class="dashboard-card map-card" aria-labelledby="map-title">
@@ -117,7 +131,8 @@
                       crossorigin="anonymous" />
 
                 <div id="neighborhood-map" role="region" aria-label="Map of supported Cincinnati neighborhoods"
-                     aria-describedby="neighborhood-map-status"></div>
+                     aria-describedby="neighborhood-map-status"
+                     data-neighborhood-counts="@neighborhoodMapData"></div>
                 <p id="neighborhood-map-status" class="small text-muted mt-2 mb-0" role="status">
                     Loading neighborhood boundaries…
                 </p>
@@ -168,8 +183,79 @@
     <script src="@("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js")"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin="anonymous"></script>
+    @if (hasComparisonData)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+                integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC"
+                crossorigin="anonymous"></script>
+    }
     <script>
-        async function loadNeighborhoodMap() {
+        function renderNeighborhoodChart(neighborhoods) {
+            const viewport = document.getElementById("neighborhood-chart-viewport");
+            if (!viewport || typeof window.Chart !== "function") return;
+
+            const canvas = document.getElementById("neighborhood-comparison-chart");
+            const exactCounts = document.getElementById("neighborhood-chart-counts");
+            const crimeCounts = neighborhoods.map(neighborhood => neighborhood.crimeCount);
+            const permitCounts = neighborhoods.map(neighborhood => neighborhood.permitCount);
+            viewport.hidden = false;
+
+            try {
+                new window.Chart(canvas, {
+                    type: "bar",
+                    data: {
+                        labels: neighborhoods.map(neighborhood => neighborhood.name),
+                        datasets: [
+                            {
+                                label: "Reported crimes",
+                                data: crimeCounts,
+                                backgroundColor: "#c34b50",
+                                hoverBackgroundColor: "#a9333a"
+                            },
+                            {
+                                label: "Building permits",
+                                data: permitCounts,
+                                backgroundColor: "#2975a6",
+                                hoverBackgroundColor: "#1a587f"
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        locale: document.documentElement.lang || undefined,
+                        animation: false,
+                        interaction: { mode: "index", intersect: false },
+                        elements: { bar: { borderRadius: 4 } },
+                        datasets: { bar: { maxBarThickness: 18 } },
+                        layout: { padding: { top: 8, right: 12, bottom: 4, left: 8 } },
+                        plugins: {
+                            legend: {
+                                align: "start",
+                                labels: { usePointStyle: true, pointStyle: "circle", color: "#102a43" }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { autoSkip: false, minRotation: 48, maxRotation: 48, color: "#334e68" }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                suggestedMax: Math.max(1, ...crimeCounts, ...permitCounts),
+                                grid: { color: "#dce5ec" },
+                                ticks: { precision: 0, color: "#334e68" }
+                            }
+                        }
+                    }
+                });
+                exactCounts.open = false;
+            } catch {
+                viewport.hidden = true;
+            }
+        }
+
+        async function loadNeighborhoodMap(neighborhoods) {
             const container = document.getElementById("neighborhood-map");
             const status = document.getElementById("neighborhood-map-status");
             const leaflet = window.L;
@@ -184,15 +270,12 @@
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 }).addTo(map);
 
-                const countsByBoundary = new Map();
-                for (const row of document.querySelectorAll("[data-map-neighborhood]")) {
-                    const name = row.dataset.mapNeighborhood;
-                    countsByBoundary.set(name.replace(/^Mount /, "Mt. "), {
-                        name,
-                        crimes: row.querySelector("[data-map-crimes]").textContent.trim(),
-                        permits: row.querySelector("[data-map-permits]").textContent.trim()
-                    });
-                }
+                const formatCount = new Intl.NumberFormat(document.documentElement.lang || undefined);
+                const countsByBoundary = new Map(neighborhoods.map(neighborhood => [
+                    neighborhood.name.replace(/^Mount /, "Mt. "),
+                    neighborhood
+                ]));
+                if (countsByBoundary.size === 0) throw new Error("No neighborhoods available.");
 
                 const boundaryNames = [...countsByBoundary.keys()]
                     .map(name => "'" + name.replaceAll("'", "''") + "'");
@@ -221,9 +304,9 @@
                         const title = document.createElement("strong");
                         title.textContent = counts.name;
                         const crimes = document.createElement("div");
-                        crimes.textContent = `Reported crimes: ${counts.crimes}`;
+                        crimes.textContent = `Reported crimes: ${counts.crimeCount == null ? "Unavailable" : formatCount.format(counts.crimeCount)}`;
                         const permits = document.createElement("div");
-                        permits.textContent = `Building permits issued: ${counts.permits}`;
+                        permits.textContent = `Building permits issued: ${counts.permitCount == null ? "Unavailable" : formatCount.format(counts.permitCount)}`;
                         popup.append(title, crimes, permits);
 
                         const label = document.createElement("span");
@@ -236,7 +319,7 @@
                 status.textContent = `${data.features.length} neighborhoods shown. Select an outline to see its counts.`;
             } catch {
                 container.hidden = true;
-                status.textContent = "The map couldn’t load. Neighborhood counts are in the comparison table.";
+                status.textContent = "The map couldn’t load. See the exact counts in Neighborhood comparison.";
             }
         }
 
@@ -292,6 +375,8 @@
         window.addEventListener("pageshow", event => {
             if (event.persisted) showRecentAnalyses();
         });
-        loadNeighborhoodMap();
+        const neighborhoodData = JSON.parse(document.getElementById("neighborhood-map").dataset.neighborhoodCounts);
+        renderNeighborhoodChart(neighborhoodData);
+        loadNeighborhoodMap(neighborhoodData);
     </script>
 }

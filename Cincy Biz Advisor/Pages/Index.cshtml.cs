@@ -11,8 +11,7 @@ namespace Cincy_Biz_Advisor.Pages
         [
             "Restaurant",
             "Coffee Shop",
-            "Retail Store",
-            "Fitness Center"
+            "Retail Store"
         ];
 
         private readonly INeighborhoodRepository _neighborhoodRepository;

@@ -35,7 +35,7 @@ public sealed class IndexPageModelTests : IClassFixture<WebApplicationFactory<Pr
         await pageModel.OnGetAsync(CancellationToken.None);
 
         Assert.Equal(
-            ["Restaurant", "Coffee Shop", "Retail Store", "Fitness Center"],
+            ["Restaurant", "Coffee Shop", "Retail Store"],
             pageModel.SupportedBusinessTypes);
         Assert.Equal(
             CincinnatiNeighborhoods.All.Select(neighborhood => neighborhood.Name),
@@ -68,6 +68,7 @@ public sealed class IndexPageModelTests : IClassFixture<WebApplicationFactory<Pr
 
     [Theory]
     [InlineData("Unsupported Business", 1)]
+    [InlineData("Fitness Center", 1)]
     [InlineData("Restaurant", 999)]
     public async Task OnPostRejectsUnsupportedSubmittedValues(string businessType, int neighborhoodId)
     {
