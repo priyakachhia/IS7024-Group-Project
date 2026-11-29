@@ -1,0 +1,69 @@
+﻿.parking-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+}
+
+.parking-title {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.parking-intro {
+    color: #333333;
+    margin-bottom: 1.5rem;
+}
+
+.parking-message {
+    padding: 1rem;
+    border: 1px solid #1f4e79;
+    border-radius: 6px;
+    background: #eaf2fb;
+    color: #12304d;
+}
+
+.parking-message--error {
+    border-color: #8a1c1c;
+    background: #fdecec;
+    color: #5c1010;
+}
+
+.parking-table-wrap {
+    overflow-x: auto;
+}
+
+.parking-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+}
+
+.parking-caption {
+    caption-side: top;
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 0.5rem;
+    color: #222222;
+}
+
+.parking-table th,
+.parking-table td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid #d0d7de;
+    text-align: left;
+    vertical-align: top;
+}
+
+.parking-table thead th {
+    background: #1f4e79;
+    color: #ffffff;
+}
+
+.parking-table tbody tr:nth-child(even) {
+    background: #f6f8fa;
+}
+
+.parking-stadium {
+    color: #444444;
+    font-size: 0.9rem;
+}

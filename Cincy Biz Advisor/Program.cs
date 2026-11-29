@@ -74,6 +74,20 @@ builder.Services.AddScoped<
     INeighborhoodAnalysisService,
     NeighborhoodAnalysisService>();
 
+// Parking page: reads another group's (QC Spot) public JSON feed
+builder.Services.Configure<ParkingOptions>(
+    builder.Configuration.GetSection(ParkingOptions.SectionName));
+
+builder.Services.AddHttpClient<IParkingFeedService, ParkingFeedService>(
+    (serviceProvider, client) =>
+    {
+        ParkingOptions options = serviceProvider
+            .GetRequiredService<IOptions<ParkingOptions>>().Value;
+
+        client.BaseAddress = new Uri(options.BaseUrl);
+        client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+    });
+
 var app = builder.Build();
 
 // Azure SQL tables are provisioned by deploy/azure-sql-schema.sql.

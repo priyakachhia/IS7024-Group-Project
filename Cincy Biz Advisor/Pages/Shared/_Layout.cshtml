@@ -6,6 +6,7 @@
     var isHistoryPage = currentPage == "/History";
     var isPrivacyPage = currentPage == "/Privacy";
     var isCommunityPage = currentPage == "/Community";
+    var isParkingPage = currentPage == "/Parking";
 }
 
 <!DOCTYPE html>
@@ -59,6 +60,10 @@
                         <li class="nav-item">
                             <a class="nav-link @(isCommunityPage ? "active" : "")" asp-area="" asp-page="/Community"
                                aria-current="@(isCommunityPage ? "page" : null)">Community</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(isParkingPage ? "active" : "")" asp-area="" asp-page="/Parking"
+                               aria-current="@(isParkingPage ? "page" : null)">Parking</a>
                         </li>
 
                         @if (isHomePage)

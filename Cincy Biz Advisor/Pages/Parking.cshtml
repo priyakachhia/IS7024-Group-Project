@@ -1,0 +1,67 @@
+﻿@page
+@model ParkingModel
+@{
+    ViewData["Title"] = "Game-Day Parking";
+}
+
+<link rel="stylesheet" href="~/css/parking.css" asp-append-version="true" />
+
+<section class="parking-page">
+    <h1 class="parking-title">Game-Day Parking</h1>
+    <p class="parking-intro">
+        Open parking spots near Cincinnati stadiums. This data comes from the
+        QC Spot group's public feed.
+    </p>
+
+    @if (Model.ErrorMessage is not null)
+    {
+        <div class="parking-message parking-message--error" role="alert">
+            @Model.ErrorMessage
+        </div>
+    }
+    else if (Model.Spots.Count == 0)
+    {
+        <div class="parking-message" role="status">
+            No open parking spots are listed right now.
+        </div>
+    }
+    else
+    {
+        <div class="parking-table-wrap">
+            <table class="parking-table">
+                <caption class="parking-caption">Open parking spots</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Address</th>
+                        <th scope="col">Spaces</th>
+                        <th scope="col">Walk</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Game</th>
+                        <th scope="col">Starts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var spot in Model.Spots)
+                    {
+                        <tr>
+                            <td>@spot.Address</td>
+                            <td>@spot.AvailableSpaces</td>
+                            <td>@spot.WalkingDistance.ToString("0.##") @spot.WalkingDistanceUnit from @spot.DistanceFrom</td>
+                            <td>@spot.PricePerSpot.ToString("C")</td>
+                            @if (spot.Game is not null)
+                            {
+                                <td>@spot.Game.DisplayTeam vs @spot.Game.Opponent<br /><span class="parking-stadium">@spot.Game.Stadium</span></td>
+                                <td>@spot.Game.Start.ToLocalTime().ToString("MMM d, h:mm tt")</td>
+                            }
+                            else
+                            {
+                                <td>No game listed</td>
+                                <td>-</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
