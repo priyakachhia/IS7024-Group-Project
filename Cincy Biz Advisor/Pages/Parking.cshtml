@@ -2,6 +2,8 @@
 @model ParkingModel
 @{
     ViewData["Title"] = "Game-Day Parking";
+    var easternTime = TimeZoneInfo.FindSystemTimeZoneById(
+        OperatingSystem.IsWindows() ? "Eastern Standard Time" : "America/New_York");
 }
 
 <link rel="stylesheet" href="~/css/parking.css" asp-append-version="true" />
@@ -10,7 +12,7 @@
     <h1 class="parking-title">Game-Day Parking</h1>
     <p class="parking-intro">
         Open parking spots near Cincinnati stadiums. This data comes from the
-        QC Spot group's public feed.
+        QC Spot group's public feed. Game times are Eastern Time.
     </p>
 
     @if (Model.ErrorMessage is not null)
@@ -51,7 +53,7 @@
                             @if (spot.Game is not null)
                             {
                                 <td>@spot.Game.DisplayTeam vs @spot.Game.Opponent<br /><span class="parking-stadium">@spot.Game.Stadium</span></td>
-                                <td>@spot.Game.Start.ToLocalTime().ToString("MMM d, h:mm tt")</td>
+                                <td>@TimeZoneInfo.ConvertTime(spot.Game.Start, easternTime).ToString("MMM d, h:mm tt")</td>
                             }
                             else
                             {
