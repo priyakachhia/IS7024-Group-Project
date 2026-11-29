@@ -42,6 +42,9 @@ public class HistoryController : ControllerBase
         };
 
         HistoryEntry saved = await _historyService.AddAsync(entry, cancellationToken);
-        return Created($"/api/history/{saved.Id}", saved);
+
+        // There is no GET /api/history/{id} endpoint, so point Location at the
+        // collection URL that does exist instead of a URL that returns 404.
+        return Created("/api/history", saved);
     }
 }
