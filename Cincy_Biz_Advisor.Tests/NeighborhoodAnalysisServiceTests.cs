@@ -83,7 +83,7 @@ public class NeighborhoodAnalysisServiceTests
     }
 
     [Fact]
-    public async Task AnalyzeAsync_MoreThanFiveCrimeTypes_GroupsTheRestAsOther()
+    public async Task AnalyzeAsync_MoreThanFiveCrimeTypes_GroupsTheRestAsAllOtherOffenses()
     {
         var byType = new List<CategoryCount>
         {
@@ -94,7 +94,25 @@ public class NeighborhoodAnalysisServiceTests
         NeighborhoodAnalysis result = await service.AnalyzeAsync("Over-the-Rhine", BusinessType.Restaurant, Start, End);
 
         Assert.Equal(6, result.CrimeByType.Count);
-        Assert.Equal(new CategoryCount("OTHER", 8), result.CrimeByType[^1]);
+        Assert.Equal(new CategoryCount("All other offenses", 8), result.CrimeByType[^1]);
+        Assert.Equal(new CategoryCount("A", 50), result.CrimeByType[0]);
+    }
+
+    [Fact]
+    public async Task AnalyzeAsync_CatchAllCategories_AreMergedIntoAllOtherOffenses()
+    {
+        // "Part 2" and "OTHER" are the city's catch-all buckets, not real crime types.
+        var byType = new List<CategoryCount>
+        {
+            new("Part 2", 100), new("A", 50), new("B", 40), new("OTHER", 7), new("C", 30)
+        };
+        var service = new NeighborhoodAnalysisService(new FakeCityData(crimes: 227, permits: 1, crimeByType: byType));
+
+        NeighborhoodAnalysis result = await service.AnalyzeAsync("Over-the-Rhine", BusinessType.Restaurant, Start, End);
+
+        Assert.Equal(4, result.CrimeByType.Count);
+        Assert.Equal(new CategoryCount("All other offenses", 107), result.CrimeByType[^1]);
+        Assert.DoesNotContain(result.CrimeByType, c => c.Category == "Part 2" || c.Category == "OTHER");
         Assert.Equal(new CategoryCount("A", 50), result.CrimeByType[0]);
     }
 

@@ -6,7 +6,16 @@
     }
 
     var data = JSON.parse(dataElement.textContent);
-    var palette = ["#3b82f6", "#ef4444", "#7e3fbf", "#2a9d9f", "#c084d6", "#43a047"];
+
+    // The catch-all bar is gray so it is not mistaken for a real crime type.
+    var OTHER_LABEL = "All other offenses";
+    var TYPE_COLOR = "#3b82f6";
+    var OTHER_COLOR = "#9ca3af";
+
+    // Clearer names for crime types the city abbreviates.
+    var FRIENDLY_NAMES = {
+        "Burglary/BE": "Burglary / Breaking & Entering"
+    };
 
     function hasData(values) {
         return Array.isArray(values) && values.length > 0;
@@ -62,65 +71,74 @@
     }
 
     var total = data.typeValues.reduce(function (sum, n) { return sum + n; }, 0);
-    var colors = data.typeValues.map(function (_, i) { return palette[i % palette.length]; });
 
-    // Writes the total in the middle of the donut.
-    var centerText = {
-        id: "centerText",
-        afterDraw: function (chart) {
-            var area = chart.chartArea;
-            var x = (area.left + area.right) / 2;
-            var y = (area.top + area.bottom) / 2;
+    // Each label shows the share, e.g. "Theft from Auto (14%)".
+    var typeLabels = data.typeLabels.map(function (name, i) {
+        var percent = Math.round(data.typeValues[i] / total * 100);
+        var friendly = FRIENDLY_NAMES[name] || name;
+        return friendly + " (" + percent + "%)";
+    });
+
+    var colors = data.typeLabels.map(function (name) {
+        return name === OTHER_LABEL ? OTHER_COLOR : TYPE_COLOR;
+    });
+
+    // Writes the count at the end of each bar.
+    var valueLabels = {
+        id: "valueLabels",
+        afterDatasetsDraw: function (chart) {
             var ctx = chart.ctx;
+            var meta = chart.getDatasetMeta(0);
             ctx.save();
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
+            ctx.font = "bold 13px sans-serif";
             ctx.fillStyle = "#0b1633";
-            ctx.font = "bold 26px sans-serif";
-            ctx.fillText(total.toLocaleString(), x, y - 8);
-            ctx.font = "13px sans-serif";
-            ctx.fillStyle = "#6b7280";
-            ctx.fillText("Total", x, y + 16);
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            meta.data.forEach(function (bar, i) {
+                ctx.fillText(data.typeValues[i].toLocaleString(), bar.x + 8, bar.y);
+            });
             ctx.restore();
         }
     };
 
+    // Horizontal bars: one bar per crime type, longest at the top.
     new Chart(document.getElementById("analyzeCrimeType"), {
-        type: "doughnut",
+        type: "bar",
         data: {
-            labels: data.typeLabels,
-            datasets: [{ data: data.typeValues, backgroundColor: colors }]
+            labels: typeLabels,
+            datasets: [{
+                label: "Reported crimes",
+                data: data.typeValues,
+                backgroundColor: colors,
+                borderRadius: 3
+            }]
         },
         options: {
+            indexAxis: "y",
             responsive: true,
             maintainAspectRatio: false,
-            cutout: "65%",
+            layout: { padding: { right: 40 } },
             plugins: {
-                legend: {
-                    position: "bottom",
-                    labels: {
-                        boxWidth: 12,
-                        padding: 10,
-                        font: { size: 12 },
-                        // Shows "THEFT  28%" next to each color.
-                        generateLabels: function (chart) {
-                            var dataset = chart.data.datasets[0];
-                            return chart.data.labels.map(function (name, i) {
-                                var percent = Math.round(dataset.data[i] / total * 100);
-                                return {
-                                    text: name + "  " + percent + "%",
-                                    fillStyle: dataset.backgroundColor[i],
-                                    strokeStyle: dataset.backgroundColor[i],
-                                    hidden: !chart.getDataVisibility(i),
-                                    index: i
-                                };
-                            });
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: "Total: " + total.toLocaleString() + " reported crimes",
+                    color: "#6b7280",
+                    font: { size: 13, weight: "normal" }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            return context.parsed.x.toLocaleString() + " reported crimes";
                         }
                     }
                 }
+            },
+            scales: {
+                x: { beginAtZero: true, ticks: { precision: 0 } },
+                y: { grid: { display: false } }
             }
         },
-        plugins: [centerText]
+        plugins: [valueLabels]
     });
 })();
-

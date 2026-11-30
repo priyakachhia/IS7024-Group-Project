@@ -18,8 +18,14 @@ public interface INeighborhoodAnalysisService
 
 public sealed class NeighborhoodAnalysisService : INeighborhoodAnalysisService
 {
-    // The donut chart shows the biggest crime types; everything else is grouped as "OTHER".
+    // The donut chart shows the biggest named crime types; everything else is grouped together.
     private const int MaxCrimeTypes = 5;
+
+    // The label for the one catch-all slice in the donut chart.
+    internal const string OtherOffensesLabel = "All other offenses";
+
+    // The city's data uses these as catch-all buckets, not real crime types.
+    private static readonly string[] CatchAllCategories = { "PART 2", "OTHER", "UNKNOWN" };
 
     private readonly ICityDataService _cityDataService;
 
@@ -71,17 +77,30 @@ public sealed class NeighborhoodAnalysisService : INeighborhoodAnalysisService
         };
     }
 
-    // Keeps the biggest crime types and adds the rest together as "OTHER".
+    // Keeps the biggest real crime types. The city's catch-all buckets ("Part 2", "OTHER")
+    // and any small types are added together as one "All other offenses" slice.
     private static IReadOnlyList<CategoryCount> KeepLargestCategories(IReadOnlyList<CategoryCount> categories)
     {
-        if (categories.Count <= MaxCrimeTypes)
+        int catchAllTotal = categories
+            .Where(c => IsCatchAll(c.Category))
+            .Sum(c => c.Count);
+
+        List<CategoryCount> named = categories
+            .Where(c => !IsCatchAll(c.Category))
+            .OrderByDescending(c => c.Count)
+            .ToList();
+
+        List<CategoryCount> result = named.Take(MaxCrimeTypes).ToList();
+        int otherTotal = catchAllTotal + named.Skip(MaxCrimeTypes).Sum(c => c.Count);
+
+        if (otherTotal > 0)
         {
-            return categories;
+            result.Add(new CategoryCount(OtherOffensesLabel, otherTotal));
         }
 
-        List<CategoryCount> ordered = categories.OrderByDescending(c => c.Count).ToList();
-        List<CategoryCount> result = ordered.Take(MaxCrimeTypes).ToList();
-        result.Add(new CategoryCount("OTHER", ordered.Skip(MaxCrimeTypes).Sum(c => c.Count)));
         return result;
     }
+
+    private static bool IsCatchAll(string category) =>
+        CatchAllCategories.Contains(category.Trim(), StringComparer.OrdinalIgnoreCase);
 }

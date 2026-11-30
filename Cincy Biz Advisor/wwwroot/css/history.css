@@ -10,6 +10,27 @@
     margin-top: 1rem;
 }
 
+    .history-save .history-save-button {
+        display: inline-block;
+        padding: 0.7rem 1.5rem;
+        border: 0;
+        border-radius: 10px;
+        background: #b5342f;
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .history-save .history-save-button:hover:not(:disabled) {
+            background: #962a26;
+        }
+
+        .history-save .history-save-button:focus-visible {
+            outline: 3px solid #12224d;
+            outline-offset: 2px;
+        }
+
 .history-save-button:disabled {
     opacity: 0.65;
     cursor: not-allowed;
