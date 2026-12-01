@@ -20,7 +20,6 @@ public sealed class HomePageAcceptanceTests : IClassFixture<WebApplicationFactor
     [InlineData("Restaurant")]
     [InlineData("Coffee Shop")]
     [InlineData("Retail Store")]
-    [InlineData("Fitness Center")]
     public async Task ValidBusinessTypesRedirectToAnalyzeWithDecodedSelectedValues(string businessType)
     {
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions

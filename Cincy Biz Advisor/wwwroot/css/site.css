@@ -166,7 +166,7 @@ main {
     color: #fff;
     min-height: 410px;
     overflow: visible;
-    padding: 3.5rem max(1.25rem, calc((100% - 1400px) / 2)) 1.25rem;
+    padding: 3.5rem 1.5rem 1.25rem;
     position: relative;
 }
 
@@ -275,9 +275,7 @@ main {
 }
 
 .home-content {
-    margin: 0 auto;
-    max-width: 1440px;
-    padding: 1.4rem 1.25rem 2.5rem;
+    padding: 1.4rem 1.5rem 2.5rem;
 }
 
 .analysis-intro, .section-heading, .card-heading {
@@ -326,8 +324,7 @@ h2 {
     display: grid;
     gap: 1rem;
     grid-template-columns: 1fr 1.35fr auto;
-    margin: 3rem auto 0;
-    max-width: 1400px;
+    margin: 3rem 0 0;
     padding: 1.25rem;
     position: relative;
     z-index: 2;
