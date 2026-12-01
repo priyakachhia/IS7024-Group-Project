@@ -17,7 +17,7 @@ public class CommunityModel : PageModel
     }
 
     public IReadOnlyList<string> BusinessTypes { get; } =
-        ["Restaurant", "Coffee Shop", "Retail Store", "Fitness Center"];
+        ["Restaurant", "Coffee Shop", "Retail Store"];
 
     public IReadOnlyList<string> Categories { get; } =
         ["Discussion", "Seeking Partner", "Seeking Co-founder"];

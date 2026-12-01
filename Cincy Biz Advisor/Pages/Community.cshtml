@@ -21,7 +21,8 @@
                 </button>
 
                 <label for="community-neighborhood" class="form-label">Neighborhood</label>
-                <select id="community-neighborhood" class="form-select mb-3">
+                <select id="community-neighborhood" class="form-select mb-3"
+                        data-community-filter="neighborhood">
                     <option value="">All neighborhoods</option>
                     @foreach (var neighborhood in CincinnatiNeighborhoods.All)
                     {
@@ -30,13 +31,28 @@
                 </select>
 
                 <label for="community-business" class="form-label">Business type</label>
-                <select id="community-business" class="form-select">
+                <select id="community-business" class="form-select mb-3"
+                        data-community-filter="businessType">
                     <option value="">All business types</option>
                     @foreach (var businessType in Model.BusinessTypes)
                     {
                         <option value="@businessType">@businessType</option>
                     }
                 </select>
+
+                <label for="community-category" class="form-label">Category</label>
+                <select id="community-category" class="form-select"
+                        data-community-filter="category">
+                    <option value="">All categories</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </select>
+
+                <p class="form-text mt-2 mb-0">
+                    Use the dropdowns above to filter discussions by neighborhood, business type, or category.
+                </p>
             </div>
         </aside>
 
@@ -48,18 +64,25 @@
                 {
                     <p class="text-muted mb-0">No discussions yet.</p>
                 }
-                else
+
+                <p id="community-no-matches" class="text-muted mb-0" hidden>
+                    No discussions match the selected filters.
+                </p>
+
+                @foreach (var post in Model.Posts)
                 {
-                    foreach (var post in Model.Posts)
-                    {
-                        <article class="border-bottom py-3">
-                            <h3 class="h5 mb-1 text-break">@post.Title</h3>
-                            <p class="small text-muted mb-2">
-                                @post.Neighborhood · @post.BusinessType · @post.Category
-                            </p>
-                            <p class="mb-0 text-break" style="white-space: pre-wrap;">@post.Message</p>
-                        </article>
-                    }
+                    var tags = string.Join(" · ",
+                        new[] { post.Neighborhood, post.BusinessType, post.Category }
+                            .Where(tag => !string.IsNullOrWhiteSpace(tag)));
+
+                    <article class="border-bottom py-3" data-community-post
+                             data-neighborhood="@post.Neighborhood"
+                             data-business-type="@post.BusinessType"
+                             data-category="@post.Category">
+                        <h3 class="h5 mb-1 text-break">@post.Title</h3>
+                        <p class="small text-muted mb-2">@tags</p>
+                        <p class="mb-0 text-break" style="white-space: pre-wrap;">@post.Message</p>
+                    </article>
                 }
             </section>
         </div>
@@ -165,17 +188,47 @@
 </div>
 
 @section Scripts {
+    <script>
+        (() => {
+            const filters = Array.from(document.querySelectorAll("[data-community-filter]"));
+            const posts = document.querySelectorAll("[data-community-post]");
+            const noMatches = document.getElementById("community-no-matches");
+
+            function updateDiscussions() {
+                let hasMatch = false;
+
+                for (const post of posts) {
+                    const matches = filters.every(filter =>
+                        !filter.value || post.dataset[filter.dataset.communityFilter] === filter.value);
+
+                    post.hidden = !matches;
+                    hasMatch ||= matches;
+                }
+
+                noMatches.hidden = posts.length === 0 || hasMatch;
+            }
+
+            for (const filter of filters) {
+                filter.addEventListener("change", updateDiscussions);
+            }
+
+            updateDiscussions();
+        })();
+    </script>
+
     @if (Model.ShowPreview || !ViewData.ModelState.IsValid)
     {
         <script>
-            const postModal = document.getElementById("new-post-modal");
+            (() => {
+                const postModal = document.getElementById("new-post-modal");
 
-            postModal.addEventListener("shown.bs.modal", function() {
-                const feedback = postModal.querySelector(".input-validation-error, #post-preview-heading");
-                feedback?.focus();
-            }, { once: true });
+                postModal.addEventListener("shown.bs.modal", function() {
+                    const feedback = postModal.querySelector(".input-validation-error, #post-preview-heading");
+                    feedback?.focus();
+                }, { once: true });
 
-            bootstrap.Modal.getOrCreateInstance(postModal).show();
+                bootstrap.Modal.getOrCreateInstance(postModal).show();
+            })();
         </script>
     }
 }

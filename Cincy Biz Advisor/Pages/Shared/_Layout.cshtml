@@ -4,7 +4,6 @@
     var isAnalyzePage = currentPage == "/Analyze";
     var isComparePage = currentPage == "/Compare";
     var isHistoryPage = currentPage == "/History";
-    var isPrivacyPage = currentPage == "/Privacy";
     var isCommunityPage = currentPage == "/Community";
     var isParkingPage = currentPage == "/Parking";
 }
@@ -54,10 +53,6 @@
                                aria-current="@(isHistoryPage ? "page" : null)">History</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @(isPrivacyPage ? "active" : "")" asp-area="" asp-page="/Privacy"
-                               aria-current="@(isPrivacyPage ? "page" : null)">Privacy</a>
-                        </li>
-                        <li class="nav-item">
                             <a class="nav-link @(isCommunityPage ? "active" : "")" asp-area="" asp-page="/Community"
                                aria-current="@(isCommunityPage ? "page" : null)">Community</a>
                         </li>
@@ -79,7 +74,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - MetroBiz Advisor - <a asp-area="" asp-page="/Privacy">Privacy</a>
+            &copy; 2026 - MetroBiz Advisor
         </div>
     </footer>
 
